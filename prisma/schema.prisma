@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Patient {
+  id                String         @id @default(uuid())
+  mrn               String         @unique
+  name              String
+  dob               String
+  gender            String
+  phone             String
+  language          String         @default("en")
+  accessibilityNeed String         @default("NONE")
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  appointments      Appointment[]
+  carePathways      CarePathway[]
+  referrals         Referral[]
+  carePassports     CarePassport[]
+}
+
+model Department {
+  id           String        @id @default(uuid())
+  name         String        @unique
+  code         String
+  floor        Int
+  roomNumber   String
+  wing         String
+  avgWaitTime  Int
+  isAccessible Boolean       @default(true)
+  description  String
+  appointments Appointment[]
+}
+
+model Appointment {
+  id           String     @id @default(uuid())
+  patientId    String
+  departmentId String
+  doctorName   String
+  scheduledAt  DateTime
+  status       String     @default("SCHEDULED") // SCHEDULED, COMPLETED, MISSED, CANCELLED
+  type         String     @default("CONSULTATION")
+  notes        String?
+  createdAt    DateTime   @default(now())
+  patient      Patient    @relation(fields: [patientId], references: [id])
+  department   Department @relation(fields: [departmentId], references: [id])
+}
+
+model Referral {
+  id              String   @id @default(uuid())
+  patientId       String
+  referringDoctor String
+  targetDepartment String
+  priority        String   @default("ROUTINE") // URGENT, ROUTINE, EMERGENCY
+  clinicalReason  String
+  status          String   @default("PENDING") // PENDING, SCHEDULED, COMPLETED
+  parsedActions   String // JSON string of required steps
+  createdAt       DateTime @default(now())
+  patient         Patient  @relation(fields: [patientId], references: [id])
+}
+
+model CarePathway {
+  id           String   @id @default(uuid())
+  patientId    String
+  title        String
+  currentStep  Int      @default(1)
+  totalSteps   Int
+  stepsJson    String   // JSON string of steps
+  status       String   @default("ACTIVE") // ACTIVE, COMPLETED
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  patient      Patient  @relation(fields: [patientId], references: [id])
+}
+
+model CarePassport {
+  id                String   @id @default(uuid())
+  patientId         String   @unique
+  currentDepartment String
+  completedSteps    String   // JSON string array
+  nextStep          String
+  upcomingApptDate  DateTime?
+  requiredDocs      String   // JSON string array
+  followUpDate      DateTime?
+  language          String
+  accessibility     String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  patient           Patient  @relation(fields: [patientId], references: [id])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorRole String
+  action    String
+  details   String
+  timestamp DateTime @default(now())
+}
+
+model KnowledgeDocument {
+  id        String   @id @default(uuid())
+  title     String
+  category  String
+  content   String
+  embedding String?  // Vector representation JSON
+  updatedAt DateTime @updatedAt
+}
